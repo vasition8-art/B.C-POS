@@ -1,0 +1,5 @@
+id,product_id,product_name,quantity,total,sold_by,date,cash_amount,mpesa_amount,payment_mode
+1,2,F3 ROUTER,1,1500.0,Employee User,2025-10-14,1500.0,0.0,Cash
+2,4,Video baluns,1,250.0,Employee User,2025-10-14,250.0,0.0,Cash
+3,2,F3 ROUTER,1,1500.0,Employee User,2025-10-14,1500.0,0.0,Cash
+4,3,TOOL KIT,1,3500.0,Employee User,2025-10-14,3500.0,0.0,Cash

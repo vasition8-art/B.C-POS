@@ -1,0 +1,12 @@
+id,name,price,stock,image,description,buying_price
+2,F3 ROUTER,1500.0,8,uploads/WhatsApp_Image_2025-09-10_at_12.03.50_PM.jpeg,Router F3,1250.0
+3,TOOL KIT,3500.0,4,uploads/WhatsApp_Image_2025-09-01_at_1.25.28_PM.jpeg,,2500.0
+4,Video baluns,250.0,9,uploads/WhatsApp_Image_2025-09-01_at_1.24.35_PM.jpeg,,120.0
+5,DC PIN,30.0,100,uploads/WhatsApp_Image_2025-09-01_at_1.24.00_PM.jpeg,,20.0
+6,CRIMPING TOOL,1000.0,10,uploads/WhatsApp_Image_2025-09-01_at_1.21.59_PM.jpeg,,700.0
+7,WIRELESS MOUSE,500.0,20,uploads/WhatsApp_Image_2025-09-01_at_1.21.34_PM.jpeg,,190.0
+8,FOAM CLEANER,500.0,20,uploads/WhatsApp_Image_2025-08-30_at_4.17.06_PM.jpeg,,190.0
+9,POWER SUPPLY,700.0,10,,,550.0
+10,POWER SUPPLY 10A,1100.0,10,,,700.0
+11,POWER SUPPLY 20A,2000.0,10,,,1100.0
+13,POWER SUPPLY 30A,2500.0,10,,,1500.0

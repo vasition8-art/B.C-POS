@@ -1,0 +1,583 @@
+{% extends "base.html" %}
+
+{% block title %}Sell Products{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-cart-plus"></i> Sell Products</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="row mb-3">
+            <div class="col-12">
+                <input type="text" id="searchBox" class="form-control form-control-lg" placeholder="Search products...">
+            </div>
+        </div>
+
+        <div class="row" id="productGrid">
+            {% for product in products %}
+            <div class="col-md-4 mb-3 product-item">
+                <div class="card h-100">
+                    {% if product.image %}
+                    <img src="{{ url_for('static', filename=product.image) }}" class="card-img-top" style="height: 150px; object-fit: cover;" alt="{{ product.name }}">
+                    {% else %}
+                    <div style="height: 150px;" class="bg-secondary d-flex align-items-center justify-content-center text-white">
+                        <i class="bi bi-image" style="font-size: 2rem;"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ product.name }}</h6>
+                        <p class="card-text mb-2">
+                            <strong>KES {{ product.price|format_number }}</strong><br>
+                            <small>Stock: <span class="badge bg-{{ 'warning' if product.stock <= 3 else 'success' }}">{{ product.stock }}</span></small>
+                        </p>
+                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart({{ product.id }}, {{ product.name|tojson }}, {{ product.price }}, {{ product.stock }})">
+                            <i class="bi bi-cart-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="alert alert-info">No products available</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card sticky-top" style="top: 20px;">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-cart3"></i> Shopping Cart</h5>
+            </div>
+            <div class="card-body" id="cartItems">
+                <p class="text-muted text-center">Cart is empty</p>
+            </div>
+            <div class="card-footer">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong>Total:</strong>
+                    <strong id="cartTotal">KES 0.00</strong>
+                </div>
+                <button class="btn btn-danger btn-sm w-100 mb-2" onclick="clearCart()" id="clearCartBtn" style="display:none;">
+                    <i class="bi bi-trash"></i> Clear Cart
+                </button>
+                <button class="btn btn-success w-100" onclick="openCheckout()" id="checkoutBtn" style="display:none;">
+                    <i class="bi bi-credit-card"></i> Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="quantityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add to Cart</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal_product_id">
+                <div class="mb-3">
+                    <label class="form-label">Product</label>
+                    <input type="text" class="form-control" id="modal_product_name" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Price (KES)</label>
+                    <input type="text" class="form-control" id="modal_product_price" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" class="form-control" id="modal_quantity" min="1" value="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmAddToCart()">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="checkoutModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Checkout</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Total Amount (KES)</label>
+                    <input type="text" class="form-control" id="checkout_total" readonly>
+                </div>
+                <hr>
+                <h6>Sale Type</h6>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="sale_type" id="sale_type_regular" value="regular" checked onchange="toggleSaleType()">
+                        <label class="form-check-label" for="sale_type_regular">
+                            Regular Sale (Pay Now)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="sale_type" id="sale_type_debt" value="debt" onchange="toggleSaleType()">
+                        <label class="form-check-label" for="sale_type_debt">
+                            Add as Debt
+                        </label>
+                    </div>
+                </div>
+                <div id="debtor_section" class="mb-3" style="display:none;">
+                    <label class="form-label">Select Debtor *</label>
+                    <select class="form-select" id="checkout_debtor">
+                        <option value="">-- Select Debtor --</option>
+                    </select>
+                </div>
+                <div id="payment_section">
+                    <h6>Payment Details</h6>
+                    <div class="mb-3">
+                        <label class="form-label">Cash Payment (KES)</label>
+                        <input type="number" step="0.01" class="form-control" id="checkout_cash" min="0" value="0" onchange="calculateCheckoutPayment()">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">M-Pesa Payment (KES)</label>
+                        <input type="number" step="0.01" class="form-control" id="checkout_mpesa" min="0" value="0" onchange="calculateCheckoutPayment(); toggleMpesaCode();">
+                    </div>
+                    <div class="mb-3" id="mpesa_code_section" style="display:none;">
+                        <label class="form-label">M-Pesa Transaction Code *</label>
+                        <input type="text" class="form-control" id="checkout_mpesa_code" placeholder="e.g., SH12345678">
+                        <small class="form-text text-muted">Required when using M-Pesa payment</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Payment</label>
+                        <input type="text" class="form-control" id="checkout_payment_total" readonly>
+                    </div>
+                    <div id="checkout_alert" class="alert alert-warning d-none">
+                        Payment amount does not match total!
+                    </div>
+                </div>
+                <hr>
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="checkout_print_receipt" checked>
+                        <label class="form-check-label" for="checkout_print_receipt">
+                            Print Receipt
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="complete_checkout_btn" onclick="completeCheckout()">Complete Sale</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="receiptModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-receipt"></i> Sale Completed</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="receipt_content" class="p-3 border rounded bg-light">
+                    <div class="text-center mb-3">
+                        <h5>B.C POS</h5>
+                        <p class="mb-0">BlackCelestial Developers</p>
+                        <small class="text-muted">Sales Receipt</small>
+                    </div>
+                    <hr>
+                    <div id="receipt_details"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="dontPrintReceipt()">
+                    <i class="bi bi-x-circle"></i> Don't Print
+                </button>
+                <button type="button" class="btn btn-primary" onclick="printReceipt()">
+                    <i class="bi bi-printer"></i> Print Receipt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTotal = 0;
+let quantityModal = null;
+let checkoutModal = null;
+let receiptModal = null;
+let currentReceipt = null;
+
+function formatMoney(amount) {
+    return parseFloat(amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    quantityModal = new bootstrap.Modal(document.getElementById('quantityModal'));
+    checkoutModal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+    receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+    loadCart();
+    loadDebtors();
+});
+
+function loadDebtors() {
+    fetch('/api/debtors')
+    .then(response => response.json())
+    .then(data => {
+        const select = document.getElementById('checkout_debtor');
+        select.innerHTML = '<option value="">-- Select Debtor --</option>';
+        data.forEach(debtor => {
+            const option = document.createElement('option');
+            option.value = debtor.id;
+            option.textContent = `${debtor.name} (ID: ${debtor.id_number})`;
+            select.appendChild(option);
+        });
+    });
+}
+
+function toggleSaleType() {
+    const saleType = document.querySelector('input[name="sale_type"]:checked').value;
+    const debtorSection = document.getElementById('debtor_section');
+    const paymentSection = document.getElementById('payment_section');
+    const submitBtn = document.getElementById('complete_checkout_btn');
+    
+    if (saleType === 'debt') {
+        debtorSection.style.display = 'block';
+        paymentSection.style.display = 'none';
+        submitBtn.textContent = 'Add as Debt';
+        submitBtn.disabled = false;
+    } else {
+        debtorSection.style.display = 'none';
+        paymentSection.style.display = 'block';
+        submitBtn.textContent = 'Complete Sale';
+        calculateCheckoutPayment();
+    }
+}
+
+function addToCart(productId, productName, price, stock) {
+    document.getElementById('modal_product_id').value = productId;
+    document.getElementById('modal_product_name').value = productName;
+    document.getElementById('modal_product_price').value = 'KES ' + formatMoney(price);
+    document.getElementById('modal_quantity').value = 1;
+    document.getElementById('modal_quantity').max = stock;
+    quantityModal.show();
+}
+
+function confirmAddToCart() {
+    const productId = document.getElementById('modal_product_id').value;
+    const quantity = document.getElementById('modal_quantity').value;
+    
+    fetch('/employee/cart/add', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `product_id=${productId}&quantity=${quantity}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            quantityModal.hide();
+            loadCart();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function loadCart() {
+    fetch('/employee/cart/items')
+    .then(response => response.json())
+    .then(data => {
+        const cartDiv = document.getElementById('cartItems');
+        const totalDiv = document.getElementById('cartTotal');
+        const clearBtn = document.getElementById('clearCartBtn');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        
+        if (data.items.length === 0) {
+            cartDiv.innerHTML = '<p class="text-muted text-center">Cart is empty</p>';
+            clearBtn.style.display = 'none';
+            checkoutBtn.style.display = 'none';
+        } else {
+            let html = '<div class="list-group list-group-flush">';
+            data.items.forEach(item => {
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <strong>${item.product_name}</strong><br>
+                                <small>KES ${formatMoney(item.price)} × ${item.quantity}</small>
+                            </div>
+                            <div class="text-end">
+                                <div><strong>KES ${formatMoney(item.subtotal)}</strong></div>
+                                <button class="btn btn-sm btn-danger mt-1" onclick="removeFromCart(${item.id})">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            cartDiv.innerHTML = html;
+            clearBtn.style.display = 'block';
+            checkoutBtn.style.display = 'block';
+        }
+        
+        currentTotal = data.total;
+        totalDiv.textContent = 'KES ' + formatMoney(currentTotal);
+    });
+}
+
+function removeFromCart(itemId) {
+    fetch(`/employee/cart/remove/${itemId}`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            loadCart();
+        }
+    });
+}
+
+function clearCart() {
+    if (confirm('Clear all items from cart?')) {
+        fetch('/employee/cart/clear', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadCart();
+            }
+        });
+    }
+}
+
+function openCheckout() {
+    document.getElementById('checkout_total').value = 'KES ' + formatMoney(currentTotal);
+    document.getElementById('checkout_cash').value = currentTotal.toFixed(2);
+    document.getElementById('checkout_mpesa').value = 0;
+    document.getElementById('sale_type_regular').checked = true;
+    toggleSaleType();
+    calculateCheckoutPayment();
+    checkoutModal.show();
+}
+
+function calculateCheckoutPayment() {
+    const cashAmount = parseFloat(document.getElementById('checkout_cash').value) || 0;
+    const mpesaAmount = parseFloat(document.getElementById('checkout_mpesa').value) || 0;
+    const paymentTotal = cashAmount + mpesaAmount;
+    
+    document.getElementById('checkout_payment_total').value = 'KES ' + formatMoney(paymentTotal);
+    
+    const alert = document.getElementById('checkout_alert');
+    const submitBtn = document.getElementById('complete_checkout_btn');
+    
+    if (Math.abs(paymentTotal - currentTotal) > 0.01) {
+        alert.classList.remove('d-none');
+        submitBtn.disabled = true;
+    } else {
+        alert.classList.add('d-none');
+        submitBtn.disabled = false;
+    }
+}
+
+function toggleMpesaCode() {
+    const mpesaAmount = parseFloat(document.getElementById('checkout_mpesa').value) || 0;
+    const mpesaCodeSection = document.getElementById('mpesa_code_section');
+    if (mpesaAmount > 0) {
+        mpesaCodeSection.style.display = 'block';
+    } else {
+        mpesaCodeSection.style.display = 'none';
+        document.getElementById('checkout_mpesa_code').value = '';
+    }
+}
+
+function completeCheckout() {
+    const saleType = document.querySelector('input[name="sale_type"]:checked').value;
+    const cashAmount = document.getElementById('checkout_cash').value;
+    const mpesaAmount = document.getElementById('checkout_mpesa').value;
+    const mpesaCode = document.getElementById('checkout_mpesa_code').value.trim();
+    const debtorId = document.getElementById('checkout_debtor').value;
+    const printReceipt = document.getElementById('checkout_print_receipt').checked ? '1' : '0';
+    
+    const mpesaAmountFloat = parseFloat(mpesaAmount) || 0;
+    if (mpesaAmountFloat > 0 && !mpesaCode) {
+        alert('M-Pesa transaction code is required when using M-Pesa payment');
+        return;
+    }
+    
+    let body = `sale_type=${saleType}&cash_amount=${cashAmount}&mpesa_amount=${mpesaAmount}&print_receipt=${printReceipt}`;
+    if (mpesaAmountFloat > 0) {
+        body += `&mpesa_transaction_code=${encodeURIComponent(mpesaCode)}`;
+    }
+    if (saleType === 'debt') {
+        if (!debtorId) {
+            alert('Please select a debtor');
+            return;
+        }
+        body += `&debtor_id=${debtorId}`;
+    }
+    
+    fetch('/employee/cart/checkout', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            checkoutModal.hide();
+            currentReceipt = data.receipt;
+            
+            if (data.receipt.print_receipt) {
+                window.open(`/employee/receipt/${data.receipt.receipt_number}`, '_blank');
+            }
+            
+            alert(data.message);
+            loadCart();
+            
+            document.getElementById('checkout_cash').value = 0;
+            document.getElementById('checkout_mpesa').value = 0;
+            document.getElementById('checkout_mpesa_code').value = '';
+            document.getElementById('checkout_print_receipt').checked = true;
+            toggleMpesaCode();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function showReceipt(receipt) {
+    let html = `
+        <table class="table table-sm">
+            <tbody>
+                <tr>
+                    <td><strong>Date:</strong></td>
+                    <td>${receipt.date}</td>
+                </tr>
+                <tr>
+                    <td><strong>Sold By:</strong></td>
+                    <td>${receipt.sold_by}</td>
+                </tr>
+                ${receipt.debtor_name ? `<tr><td><strong>Debtor:</strong></td><td>${receipt.debtor_name}</td></tr>` : ''}
+            </tbody>
+        </table>
+        <hr>
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    receipt.items.forEach(item => {
+        html += `
+            <tr>
+                <td>${item.product}</td>
+                <td>${item.quantity}</td>
+                <td class="text-end">KES ${formatMoney(item.price)}</td>
+                <td class="text-end">KES ${formatMoney(item.subtotal)}</td>
+            </tr>
+        `;
+    });
+    
+    html += `
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="3">Total</th>
+                    <th class="text-end">KES ${formatMoney(receipt.total)}</th>
+                </tr>
+    `;
+    
+    if (receipt.payment_mode !== 'Debt') {
+        if (receipt.cash_amount > 0) {
+            html += `
+                <tr>
+                    <td colspan="3">Cash Payment</td>
+                    <td class="text-end">KES ${formatMoney(receipt.cash_amount)}</td>
+                </tr>
+            `;
+        }
+        if (receipt.mpesa_amount > 0) {
+            html += `
+                <tr>
+                    <td colspan="3">M-Pesa Payment</td>
+                    <td class="text-end">KES ${formatMoney(receipt.mpesa_amount)}</td>
+                </tr>
+            `;
+        }
+    }
+    
+    html += `
+                <tr>
+                    <th colspan="3">Payment Mode</th>
+                    <th class="text-end"><span class="badge bg-${receipt.payment_mode === 'Debt' ? 'warning' : 'success'}">${receipt.payment_mode}</span></th>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="text-center mt-3">
+            <p class="mb-0"><em>Thank you for your business!</em></p>
+        </div>
+    `;
+    
+    document.getElementById('receipt_details').innerHTML = html;
+    receiptModal.show();
+}
+
+function printReceipt() {
+    const printContent = document.getElementById('receipt_content').innerHTML;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write('<html><head><title>Receipt - B.C POS</title>');
+    printWindow.document.write('<style>');
+    printWindow.document.write('body { font-family: Arial, sans-serif; padding: 20px; }');
+    printWindow.document.write('table { width: 100%; border-collapse: collapse; margin: 10px 0; }');
+    printWindow.document.write('th, td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; }');
+    printWindow.document.write('.text-end { text-align: right; }');
+    printWindow.document.write('.text-center { text-align: center; }');
+    printWindow.document.write('.badge { padding: 4px 8px; border-radius: 4px; color: white; }');
+    printWindow.document.write('.bg-success { background-color: #28a745; }');
+    printWindow.document.write('.bg-warning { background-color: #ffc107; color: black; }');
+    printWindow.document.write('hr { margin: 15px 0; }');
+    printWindow.document.write('</style></head><body>');
+    printWindow.document.write(printContent);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    printWindow.print();
+    printWindow.close();
+    receiptModal.hide();
+}
+
+function dontPrintReceipt() {
+    receiptModal.hide();
+}
+
+document.getElementById('searchBox').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const products = document.querySelectorAll('.product-item');
+    
+    products.forEach(function(product) {
+        const productName = product.querySelector('.card-title').textContent.toLowerCase();
+        if (productName.includes(searchTerm)) {
+            product.style.display = 'block';
+        } else {
+            product.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

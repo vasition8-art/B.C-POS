@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Debtors{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> Manage Debtors</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDebtorModal">
+        <i class="bi bi-person-plus"></i> Add New Debtor
+    </button>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>ID Number</th>
+                        <th>Phone Number</th>
+                        <th>Current Debt</th>
+                        <th>Added By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for debtor in debtors %}
+                    <tr>
+                        <td>{{ debtor.name }}</td>
+                        <td>{{ debtor.id_number }}</td>
+                        <td>{{ debtor.phone_number }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if debtor.current_debt > 0 else 'success' }}">
+                                KES {{ debtor.current_debt|format_number }}
+                            </span>
+                        </td>
+                        <td>{{ debtor.added_by }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewDebtor({{ debtor.id }}, '{{ debtor.name }}')">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="addDebt({{ debtor.id }}, '{{ debtor.name }}')">
+                                <i class="bi bi-plus-circle"></i> Add Debt
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="addPayment({{ debtor.id }}, '{{ debtor.name }}', {{ debtor.current_debt }})">
+                                <i class="bi bi-cash"></i> Payment
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No debtors found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addDebtorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_debtor') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Debtor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ID Number *</label>
+                        <input type="text" class="form-control" name="id_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number *</label>
+                        <input type="tel" class="form-control" name="phone_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Extra Phone Number (Optional)</label>
+                        <input type="tel" class="form-control" name="extra_phone_number">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email (Optional)</label>
+                        <input type="email" class="form-control" name="email">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Debtor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="viewDebtorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewDebtorTitle">Debtor Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="debtorDetails">
+                    <p class="text-center text-muted">Loading...</p>
+                </div>
+                <hr>
+                <h6>Transaction History</h6>
+                <div id="transactionHistory">
+                    <p class="text-center text-muted">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addDebtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addDebtTitle">Add Debt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="addDebtDebtorId">
+                <div class="mb-3">
+                    <label class="form-label">Amount (KES) *</label>
+                    <input type="number" class="form-control" id="debtAmount" step="0.01" min="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Notes (Optional)</label>
+                    <textarea class="form-control" id="debtNotes" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="submitDebt()">Add Debt</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addPaymentTitle">Record Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="addPaymentDebtorId">
+                <div class="alert alert-info" id="currentDebtInfo"></div>
+                <div class="mb-3">
+                    <label class="form-label">Payment Amount (KES) *</label>
+                    <input type="number" class="form-control" id="paymentAmount" step="0.01" min="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Notes (Optional)</label>
+                    <textarea class="form-control" id="paymentNotes" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitPayment()">Record Payment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewDebtor(debtorId, debtorName) {
+    document.getElementById('viewDebtorTitle').textContent = `${debtorName} - Details`;
+    const modal = new bootstrap.Modal(document.getElementById('viewDebtorModal'));
+    modal.show();
+    
+    fetch(`/employee/debtors/${debtorId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const debtor = data.debtor;
+                const transactions = data.transactions;
+                
+                let debtorHTML = `
+                    <div class="row">
+                        <div class="col-md-6"><strong>Name:</strong> ${debtor.name}</div>
+                        <div class="col-md-6"><strong>ID Number:</strong> ${debtor.id_number}</div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6"><strong>Phone:</strong> ${debtor.phone_number}</div>
+                        <div class="col-md-6"><strong>Email:</strong> ${debtor.email || 'N/A'}</div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6"><strong>Current Debt:</strong> <span class="badge bg-${debtor.current_debt > 0 ? 'danger' : 'success'}">KES ${debtor.current_debt.toLocaleString('en-KE', {minimumFractionDigits: 2})}</span></div>
+                        <div class="col-md-6"><strong>Status:</strong> ${debtor.status}</div>
+                    </div>
+                `;
+                document.getElementById('debtorDetails').innerHTML = debtorHTML;
+                
+                let transHTML = '';
+                if (transactions.length > 0) {
+                    transHTML = '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Notes</th></tr></thead><tbody>';
+                    transactions.forEach(t => {
+                        const type = t.transaction_type === 'debt' ? 'Debt' : 'Payment';
+                        const badge = t.transaction_type === 'debt' ? 'danger' : 'success';
+                        transHTML += `<tr><td>${t.date}</td><td><span class="badge bg-${badge}">${type}</span></td><td>KES ${parseFloat(t.amount).toLocaleString('en-KE', {minimumFractionDigits: 2})}</td><td>${t.notes || '-'}</td></tr>`;
+                    });
+                    transHTML += '</tbody></table></div>';
+                } else {
+                    transHTML = '<p class="text-muted text-center">No transactions yet</p>';
+                }
+                document.getElementById('transactionHistory').innerHTML = transHTML;
+            }
+        });
+}
+
+function addDebt(debtorId, debtorName) {
+    document.getElementById('addDebtTitle').textContent = `Add Debt - ${debtorName}`;
+    document.getElementById('addDebtDebtorId').value = debtorId;
+    document.getElementById('debtAmount').value = '';
+    document.getElementById('debtNotes').value = '';
+    const modal = new bootstrap.Modal(document.getElementById('addDebtModal'));
+    modal.show();
+}
+
+function submitDebt() {
+    const debtorId = document.getElementById('addDebtDebtorId').value;
+    const amount = document.getElementById('debtAmount').value;
+    const notes = document.getElementById('debtNotes').value;
+    
+    if (!amount || amount <= 0) {
+        alert('Please enter a valid amount');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('amount', amount);
+    formData.append('notes', notes);
+    
+    fetch(`/employee/debtors/${debtorId}/add-debt`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function addPayment(debtorId, debtorName, currentDebt) {
+    document.getElementById('addPaymentTitle').textContent = `Record Payment - ${debtorName}`;
+    document.getElementById('addPaymentDebtorId').value = debtorId;
+    document.getElementById('currentDebtInfo').textContent = `Current Debt: KES ${parseFloat(currentDebt).toLocaleString('en-KE', {minimumFractionDigits: 2})}`;
+    document.getElementById('paymentAmount').value = '';
+    document.getElementById('paymentNotes').value = '';
+    const modal = new bootstrap.Modal(document.getElementById('addPaymentModal'));
+    modal.show();
+}
+
+function submitPayment() {
+    const debtorId = document.getElementById('addPaymentDebtorId').value;
+    const amount = document.getElementById('paymentAmount').value;
+    const notes = document.getElementById('paymentNotes').value;
+    
+    if (!amount || amount <= 0) {
+        alert('Please enter a valid amount');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('amount', amount);
+    formData.append('notes', notes);
+    
+    fetch(`/employee/debtors/${debtorId}/add-payment`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

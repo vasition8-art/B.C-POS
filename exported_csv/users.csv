@@ -1,0 +1,4 @@
+id,name,email,password,role,phone,protected,created_date,last_login,business_name,business_type,business_location,national_id,role_position,date_of_hire,contract_period,contract_document,passport_document,status,google_sheets_enabled
+1,Admin User,admin@pos.com,scrypt:32768:8:1$3A5W3H6DSIGjWw96$d5cd2164f5402f53e117257d26029aff1ef050ce2d8c984ff1bbee1b5f38fea7a0ef7a2381e34b969b379e542a660c5d27209c938e83633dd7f0ad6cdae9e6c7,admin,,0,,,,,,,,,,,,Active,0
+2,Employee User,employee@pos.com,scrypt:32768:8:1$5Xr6YTXfhrnigemM$e6d635c2ebe13968e7f6564c2677de178fbffb9023c0fa3e9b01b97fcd6c36ee34e6bfbbfcb4ee3f315d989ce8d107ec8579b363e2bc3fda3d93b2554e7a1ab6,employee,,0,,,,,,,,,,,,Active,0
+3,Black Celestial Developers,blackcelestial254@gmail.com,scrypt:32768:8:1$TIE5Bz7ru0rRtUTZ$59d71bb457e326eb9214fcc8207fb58a09cef52f1c141d547fd183574cc341a1238f945dacabca4f79117f123e6d74cd04201dd0e5a6a47fcb93112cfd078738,developer,0712062018,1,,,,,,,,,,,,Active,0

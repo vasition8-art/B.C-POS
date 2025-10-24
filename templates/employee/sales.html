@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}My Sales{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-receipt"></i> My Sales History</h2>
+    <div>
+        <button class="btn btn-success me-2" onclick="closeStock()">
+            <i class="bi bi-check-circle"></i> Close Stock
+        </button>
+        <button class="btn btn-primary" onclick="exportStockPDF()">
+            <i class="bi bi-file-pdf"></i> Export Stock Report (PDF)
+        </button>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('employee_sales') }}" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label"><i class="bi bi-calendar"></i> From Date</label>
+                <input type="date" class="form-control" name="from_date" value="{{ from_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label"><i class="bi bi-calendar"></i> To Date</label>
+                <input type="date" class="form-control" name="to_date" value="{{ to_date }}">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{{ url_for('employee_sales') }}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Receipt #</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Total</th>
+                        <th>Cash</th>
+                        <th>M-Pesa</th>
+                        <th>Payment Mode</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set total_amount = 0 %}
+                    {% set total_cash = 0 %}
+                    {% set total_mpesa = 0 %}
+                    {% set total_quantity = 0 %}
+                    
+                    {% for sale in sales %}
+                    {% set total_amount = total_amount + sale.total %}
+                    {% set total_cash = total_cash + (sale.cash_amount or 0) %}
+                    {% set total_mpesa = total_mpesa + (sale.mpesa_amount or 0) %}
+                    {% set total_quantity = total_quantity + sale.quantity %}
+                    
+                    <tr>
+                        <td>{{ sale.date }}</td>
+                        <td>
+                            {% if sale.receipt_number %}
+                            <small class="text-muted">{{ sale.receipt_number }}</small>
+                            {% else %}
+                            <small class="text-muted">-</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ sale.product_name }}</td>
+                        <td>{{ sale.quantity }}</td>
+                        <td>{{ sale.total|format_number }}</td>
+                        <td>{{ (sale.cash_amount or 0)|format_number }}</td>
+                        <td>{{ (sale.mpesa_amount or 0)|format_number }}</td>
+                        <td>
+                            {% if sale.debtor_name %}
+                            <span class="badge bg-warning">Debt - {{ sale.debtor_name }}</span>
+                            {% else %}
+                            <span class="badge bg-{{ 'primary' if sale.payment_mode == 'Cash' else ('success' if sale.payment_mode == 'M-Pesa' else 'info') }}">
+                                {{ sale.payment_mode or 'Cash' }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if sale.receipt_number %}
+                            <a href="{{ url_for('view_receipt', receipt_number=sale.receipt_number) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="View/Print Receipt">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted">No sales recorded yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if sales %}
+                <tfoot>
+                    <tr class="table-success">
+                        <th colspan="3"><strong>Totals</strong></th>
+                        <th><strong>{{ total_quantity }}</strong></th>
+                        <th><strong>{{ total_amount|format_number }}</strong></th>
+                        <th><strong>{{ total_cash|format_number }}</strong></th>
+                        <th><strong>{{ total_mpesa|format_number }}</strong></th>
+                        <th colspan="2"></th>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function closeStock() {
+    if (confirm('Close stock for today? This will send your daily sales and stock report to the admin.')) {
+        fetch('/employee/close-stock', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Stock closed successfully! Report sent to admin.');
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error closing stock');
+        });
+    }
+}
+
+function exportStockPDF() {
+    window.location.href = '/employee/export-stock-pdf';
+}
+</script>
+{% endblock %}

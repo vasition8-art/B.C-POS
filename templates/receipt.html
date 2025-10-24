@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt #{{ receipt_number }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='logo.jpg') }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .receipt-container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            border-radius: 8px;
+        }
+        
+        .business-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .business-tagline {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .receipt-number {
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .receipt-info {
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        
+        .receipt-info p {
+            margin: 5px 0;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        
+        .items-table th {
+            text-align: left;
+            border-bottom: 1px solid #333;
+            padding: 8px 0;
+        }
+        
+        .items-table td {
+            padding: 8px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .items-table .item-name {
+            width: 50%;
+        }
+        
+        .items-table .item-qty {
+            width: 15%;
+            text-align: center;
+        }
+        
+        .items-table .item-price {
+            width: 17.5%;
+            text-align: right;
+        }
+        
+        .items-table .item-total {
+            width: 17.5%;
+            text-align: right;
+        }
+        
+        .totals {
+            border-top: 2px solid #333;
+            padding-top: 15px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+        }
+        
+        .total-row.grand-total {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 2px dashed #333;
+        }
+        
+        .payment-details {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed #333;
+            font-size: 13px;
+        }
+        
+        .debtor-info {
+            background: #fff9e6;
+            border: 1px solid #ffd700;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .debtor-info h3 {
+            color: #d4a017;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px dashed #333;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .footer p {
+            margin: 5px 0;
+        }
+        
+        .buttons {
+            text-align: center;
+            margin: 30px 0 20px;
+        }
+        
+        .btn {
+            background: #0d6efd;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        
+        .btn:hover {
+            background: #0b5ed7;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5c636a;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .receipt-container {
+                box-shadow: none;
+                max-width: 100%;
+                padding: 20px;
+            }
+            
+            .buttons {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo.jpg') }}" alt="B.C POS" class="logo">
+            <div class="business-name">B.C POS</div>
+            <div class="business-tagline">BlackCelestial Developers</div>
+            <div class="receipt-number">Receipt #{{ receipt_number }}</div>
+        </div>
+        
+        <div class="receipt-info">
+            <p><strong>Date:</strong> {{ date }}</p>
+            <p><strong>Time:</strong> {{ time }}</p>
+            <p><strong>Sold By:</strong> {{ sold_by }}</p>
+        </div>
+        
+        {% if debtor_name %}
+        <div class="debtor-info">
+            <h3>DEBT SALE</h3>
+            <p><strong>Debtor:</strong> {{ debtor_name }}</p>
+            <p style="color: #d4a017; margin-top: 5px;"><small>This sale has been added to debtor's account</small></p>
+        </div>
+        {% endif %}
+        
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th class="item-name">Item</th>
+                    <th class="item-qty">Qty</th>
+                    <th class="item-price">Price</th>
+                    <th class="item-total">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="item-name">{{ item.product_name }}</td>
+                    <td class="item-qty">{{ item.quantity }}</td>
+                    <td class="item-price">{{ "{:,.2f}".format(item.price) }}</td>
+                    <td class="item-total">{{ "{:,.2f}".format(item.total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="totals">
+            <div class="total-row grand-total">
+                <span>TOTAL</span>
+                <span>KES {{ "{:,.2f}".format(total) }}</span>
+            </div>
+        </div>
+        
+        {% if payment_mode != 'Debt' %}
+        <div class="payment-details">
+            <p><strong>Payment Method:</strong> {{ payment_mode }}</p>
+            {% if cash_amount > 0 %}
+            <p><strong>Cash:</strong> KES {{ "{:,.2f}".format(cash_amount) }}</p>
+            {% endif %}
+            {% if mpesa_amount > 0 %}
+            <p><strong>M-Pesa:</strong> KES {{ "{:,.2f}".format(mpesa_amount) }}</p>
+            {% if mpesa_transaction_code %}
+            <p><strong>M-Pesa Code:</strong> {{ mpesa_transaction_code }}</p>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <div class="footer">
+            <p><strong>Thank you for your business!</strong></p>
+            <p>"Every sale tells your success story"</p>
+            <p style="margin-top: 10px;">For support, contact B.C POS</p>
+        </div>
+    </div>
+    
+    <div class="buttons">
+        <button class="btn" onclick="window.print()">Print Receipt</button>
+        <button class="btn btn-secondary" onclick="window.close()">Close</button>
+    </div>
+</body>
+</html>
